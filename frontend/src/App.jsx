@@ -155,7 +155,7 @@ export default function App() {
   const [chatLoading, setChatLoading] = useState(false);
   const [showSlowHint, setShowSlowHint] = useState(false);
   const [slowHintKind, setSlowHintKind] = useState("general"); // "new_card" | "general"
-  const bottomRef = useRef(null);
+  const messagesRef = useRef(null);
   const fileInputRef = useRef(null);
   const textareaRef = useRef(null);
 
@@ -204,10 +204,11 @@ export default function App() {
       });
   }, [ownedCards]);
 
-  // Auto-scroll chat to bottom
+  // Scroll only the chat box to the bottom; the page itself stays where it is.
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    const el = messagesRef.current;
+    el?.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  }, [messages, chatLoading, showSlowHint]);
 
   useEffect(() => {
     const keepAlive = setInterval(() => {
@@ -416,7 +417,7 @@ export default function App() {
         {/* ── Chat hero — the core interaction, always front and center ── */}
         <section className="chat-hero">
           <div className="chat-container compact">
-            <div className="chat-messages">
+            <div className="chat-messages" ref={messagesRef}>
               {messages.map((m, i) => (
                 <div key={i}>
                   <ChatMessage role={m.role} text={m.text} imageUrl={m.imageUrl} />
@@ -442,7 +443,6 @@ export default function App() {
                     : "🔍 Still working — searching online."}
                 </p>
               )}
-              <div ref={bottomRef} />
             </div>
 
             <div className="quick-actions">
