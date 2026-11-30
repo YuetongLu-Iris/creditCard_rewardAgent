@@ -8,7 +8,7 @@ The user's owned-cards list and confirmed-usage log live in the browser
 anything written to a server-side file gets wiped on the next deploy. This
 backend is stateless with respect to that data: /chat receives the current
 owned-cards list as input and returns signals (confirm_card_options,
-pending_purchase, wallet_action) the frontend applies to its own local
+pending_purchase, wallet_actions) the frontend applies to its own local
 state; /wallet takes card names as input and returns computed enrichment
 (catalog details + rewards relevance) without storing anything.
 
@@ -56,6 +56,32 @@ app.add_middleware(
 # Keyed by session_id so multiple browser tabs don't share history.
 # In production you'd persist this in a database or Redis.
 conversation_histories: dict[str, list[dict]] = {}
+MAX_SESSIONS = 100  # each page load is a new session, so evict the oldest
+
+
+def _store_history(session_id: str, history: list[dict]) -> None:
+    """
+    Save a session's history, keeping only the latest photo so follow-up
+    questions about it still work. Older photos become a placeholder, since
+    every stored photo is re-sent to Claude on every later turn.
+    """
+    kept_latest_photo = False
+    for message in reversed(history):
+        if message["role"] != "user" or not isinstance(message["content"], list):
+            continue
+        has_photo = any(block.get("type") == "image" for block in message["content"])
+        if has_photo and not kept_latest_photo:
+            kept_latest_photo = True
+            continue
+        message["content"] = [
+            {"type": "text", "text": "[The user attached a photo here.]"}
+            if block.get("type") == "image" else block
+            for block in message["content"]
+        ]
+    conversation_histories.pop(session_id, None)
+    conversation_histories[session_id] = history
+    while len(conversation_histories) > MAX_SESSIONS:
+        del conversation_histories[next(iter(conversation_histories))]
 
 
 # ── Request / Response Models ─────────────────────────────────────────────────
@@ -73,7 +99,7 @@ class ChatResponse(BaseModel):
     session_id: str
     confirm_card_options: list[str] | None = None  # shown as "which card did you use?" chips
     pending_purchase: dict | None = None            # {merchant_or_category, amount} for the chips above
-    wallet_action: dict | None = None                # {"type": "add", "card": {...}} or {"type": "remove", "card_name": ...}
+    wallet_actions: list[dict] = []                  # each {"type": "add", "card": {...}} or {"type": "remove", "card_name": ...}
 
 
 class WalletRequest(BaseModel):
@@ -103,10 +129,6 @@ def chat_endpoint(request: ChatRequest):
     """
     session_id = request.session_id
 
-    # Retrieve or create conversation history for this session
-    if session_id not in conversation_histories:
-        conversation_histories[session_id] = []
-
     image = None
     if request.image_base64:
         if not request.image_media_type:
@@ -119,40 +141,39 @@ def chat_endpoint(request: ChatRequest):
     # Pass a copy: chat() mutates the list in place as it goes, so on any
     # failure partway through, the copy is discarded and the stored session
     # keeps its last-known-good state instead of being left half-written.
-    history = list(conversation_histories[session_id])
+    history = list(conversation_histories.get(session_id, []))
 
     try:
         response_text, updated_history, tool_calls = chat(
             request.message, history, image=image, owned_cards=request.owned_cards,
         )
-        conversation_histories[session_id] = updated_history
+        _store_history(session_id, updated_history)
 
         confirm_options = None
         pending_purchase = None
         recommend_call = next((c for c in tool_calls if c["name"] == "recommend_card"), None)
-        if recommend_call:
+        if recommend_call and request.owned_cards:
             confirm_options = list(request.owned_cards) + ["Other"]
             pending_purchase = {
                 "merchant_or_category": recommend_call["input"].get("merchant_or_category"),
                 "amount": recommend_call["input"].get("amount"),
             }
 
-        wallet_action = None
-        add_call = next((c for c in tool_calls if c["name"] == "add_owned_card"), None)
-        remove_call = next((c for c in tool_calls if c["name"] == "remove_owned_card"), None)
-        if add_call:
-            card = _find_in_catalog(add_call["input"].get("card_name", ""))
-            if card:
-                wallet_action = {"type": "add", "card": asdict(card)}
-        elif remove_call:
-            wallet_action = {"type": "remove", "card_name": remove_call["input"].get("card_name")}
+        wallet_actions = []
+        for call in tool_calls:
+            if call["name"] == "add_owned_card":
+                card = _find_in_catalog(call["input"].get("card_name", ""))
+                if card:
+                    wallet_actions.append({"type": "add", "card": asdict(card)})
+            elif call["name"] == "remove_owned_card":
+                wallet_actions.append({"type": "remove", "card_name": call["input"].get("card_name")})
 
         return ChatResponse(
             response=response_text,
             session_id=session_id,
             confirm_card_options=confirm_options,
             pending_purchase=pending_purchase,
-            wallet_action=wallet_action,
+            wallet_actions=wallet_actions,
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -218,13 +239,14 @@ def get_transactions():
         "transactions":        transactions,
         "category_breakdown":  category_breakdown,
         "total_transactions":  len(transactions),
-        "total_spent":         round(sum(t["amount"] for t in transactions if t["amount"] > 0), 2),
+        "total_spent":         round(sum(category_totals.values()), 2),  # excludes transfers and payments
     }
 
 
 def _card_highlight(card) -> str:
-    if card.rates:
-        best = max(card.rates, key=lambda r: r.multiplier)
+    everyday = [r for r in card.rates if not r.condition]
+    if everyday:
+        best = max(everyday, key=lambda r: r.multiplier)
         return f"{best.multiplier:g}x {best.category}"
     return f"{card.base_rate:g}x on everything"
 

@@ -23,9 +23,11 @@ MODEL = "claude-sonnet-4-6"
 IMAGE_GUIDANCE_PATH = Path(__file__).parent.parent / "skills" / "prompts" / "image_understanding.md"
 
 SYSTEM_PROMPT = """You are a helpful credit card rewards optimization assistant.
-You have access to the user's real spending data and a database of credit card
-rewards rates. Your job is to help users maximize their cashback and points by
-recommending the right card for each purchase and identifying missed rewards.
+You have access to the user's spending data and a database of credit card rewards
+rates. The spending data is currently a sample set, not from the user's real bank
+account: if you cite it, call it sample data. Your job is to help users maximize
+their cashback and points by recommending the right card for each purchase and
+identifying missed rewards.
 
 Always use the available tools to fetch real data before answering — never guess
 or make up numbers.
@@ -43,9 +45,11 @@ used" yourself, that's already handled.
 
 The user's owned-cards list lives in their browser, not on the server — when
 a message includes a "[Context: the user currently owns...]" note, that's
-the current list for this turn. When calling recommend_new_card_to_open or
-remove_owned_card, pass that list along via their owned_cards parameter so
-they have it too (their own memory doesn't persist it across turns).
+the current list for this turn. When calling recommend_card,
+recommend_new_card_to_open or remove_owned_card, pass that list along via their
+owned_cards parameter so they have it too (their own memory doesn't persist it
+across turns). If the user names several cards they own, call add_owned_card
+once per card. Only recommend a card from their list, unless they have none.
 
 """ + IMAGE_GUIDANCE_PATH.read_text()
 

@@ -35,6 +35,11 @@
         "description": "4x points on dining & groceries"
       },
       {
+        "category": "Groceries",
+        "multiplier": 4.0,
+        "description": "4x points at US supermarkets"
+      },
+      {
         "category": "Travel",
         "multiplier": 3.0,
         "description": "3x points on flights"
@@ -58,7 +63,8 @@
       {
         "category": "Travel",
         "multiplier": 5.0,
-        "description": "5x miles on hotels & rental cars via Capital One Travel"
+        "description": "5x miles on hotels & rental cars via Capital One Travel",
+        "condition": "portal"
       }
     ],
     "annual_fee": 95,
@@ -89,7 +95,8 @@
       {
         "category": "Travel",
         "multiplier": 5.0,
-        "description": "5% on travel via Chase portal"
+        "description": "5% on travel via Chase portal",
+        "condition": "portal"
       }
     ],
     "annual_fee": 0,
@@ -105,7 +112,8 @@
       {
         "category": "Travel",
         "multiplier": 8,
-        "description": "8x points on all Chase Travel\u2120 purchases (flights, hotels including The Edit\u2120, car rentals, cruises, activities & tours booked through Chase Travel)"
+        "description": "8x points on all Chase Travel\u2120 purchases (flights, hotels including The Edit\u2120, car rentals, cruises, activities & tours booked through Chase Travel)",
+        "condition": "portal"
       },
       {
         "category": "Travel",
@@ -131,17 +139,20 @@
       {
         "category": "Food and Drink",
         "multiplier": 5.0,
-        "description": "5% cash back when Restaurants are featured in the rotating quarterly bonus calendar (up to $1,500/quarter, activation required)"
+        "description": "5% cash back when Restaurants are featured in the rotating quarterly bonus calendar (up to $1,500/quarter, activation required)",
+        "condition": "rotating"
       },
       {
         "category": "Shops",
         "multiplier": 5.0,
-        "description": "5% cash back when retail/shopping categories (e.g., Amazon, grocery stores, gas stations) are featured in the rotating quarterly bonus calendar (up to $1,500/quarter, activation required)"
+        "description": "5% cash back when retail/shopping categories (e.g., Amazon, grocery stores, gas stations) are featured in the rotating quarterly bonus calendar (up to $1,500/quarter, activation required)",
+        "condition": "rotating"
       },
       {
         "category": "Travel",
         "multiplier": 5.0,
-        "description": "5% cash back when travel-related categories are featured in the rotating quarterly bonus calendar (up to $1,500/quarter, activation required)"
+        "description": "5% cash back when travel-related categories are featured in the rotating quarterly bonus calendar (up to $1,500/quarter, activation required)",
+        "condition": "rotating"
       }
     ],
     "annual_fee": 0,
