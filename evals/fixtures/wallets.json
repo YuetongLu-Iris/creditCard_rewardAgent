@@ -1,0 +1,8 @@
+{
+  "none": [],
+  "dining_trio": ["Chase Sapphire Preferred", "American Express Gold", "Citi Double Cash"],
+  "freedom_venture": ["Chase Freedom Unlimited", "Capital One Venture"],
+  "reserve_discover": ["Chase Sapphire Reserve®", "Discover it® Cash Back"],
+  "chase_pair": ["Chase Sapphire Preferred", "Chase Freedom Unlimited"],
+  "double_cash_only": ["Citi Double Cash"]
+}

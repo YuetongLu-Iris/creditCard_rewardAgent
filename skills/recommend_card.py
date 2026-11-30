@@ -6,7 +6,10 @@ Recommends the best credit card for a purchase, from the cards the user owns.
 from .base import Skill
 from rewards_engine import CARDS, find_best_card
 
-CATEGORIES = ["Food and Drink", "Groceries", "Travel", "Shops", "Healthcare", "Other"]
+CATEGORIES = [
+    "Food and Drink", "Groceries", "Wholesale Clubs", "Superstores",
+    "Travel", "Shops", "Healthcare", "Other",
+]
 
 _CONDITION_LABELS = {
     "portal": "only if booked through the issuer's portal",
@@ -42,9 +45,15 @@ class RecommendCardSkill(Skill):
                 "enum": CATEGORIES,
                 "description": (
                     "The rewards category you judge this purchase falls in. "
+                    "Card issuers go by the kind of merchant, not by what is "
+                    "bought there, so pick by merchant type. "
                     "Food and Drink: restaurants, coffee, fast food, delivery. "
-                    "Groceries: supermarkets. Travel: flights and hotels. "
-                    "Shops: retail stores and online shopping. "
+                    "Groceries: supermarkets and grocery stores only. "
+                    "Wholesale Clubs: membership warehouse clubs. "
+                    "Superstores: superstores and discount stores that sell "
+                    "general merchandise alongside groceries. "
+                    "Travel: flights and hotels. "
+                    "Shops: other retail stores and online shopping. "
                     "Healthcare: pharmacies and medical. "
                     "Other: gas, rideshare, transit, bills, or anything else."
                 ),

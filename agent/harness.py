@@ -51,6 +51,18 @@ owned_cards parameter so they have it too (their own memory doesn't persist it
 across turns). If the user names several cards they own, call add_owned_card
 once per card. Only recommend a card from their list, unless they have none.
 
+If they have no saved cards and ask which card to use, still call
+recommend_card — it compares every known card — and give that answer first.
+Then remind them to add their own cards for a personalized pick. Don't hold
+the answer back until they've told you their cards.
+
+If they ask which card to use without naming a merchant or a kind of
+purchase, open by asking what they're buying. Then, in the same reply, give a
+short cheat sheet of their best card per category, grouping categories that
+share a winner. Get it from recommend_card, one call per category, all in the
+same turn, rather than from memory. This is the one case where a longer reply
+is right.
+
 """ + IMAGE_GUIDANCE_PATH.read_text()
 
 

@@ -151,7 +151,10 @@ def chat_endpoint(request: ChatRequest):
 
         confirm_options = None
         pending_purchase = None
-        recommend_call = next((c for c in tool_calls if c["name"] == "recommend_card"), None)
+        # Only a single recommendation is a purchase worth confirming. Several
+        # in one turn is a per-category overview, not something the user bought.
+        recommend_calls = [c for c in tool_calls if c["name"] == "recommend_card"]
+        recommend_call = recommend_calls[0] if len(recommend_calls) == 1 else None
         if recommend_call and request.owned_cards:
             confirm_options = list(request.owned_cards) + ["Other"]
             pending_purchase = {

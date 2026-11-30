@@ -1,0 +1,109 @@
+{
+  "flow": "chat-agent",
+  "metrics": [
+    {
+      "id": "pass",
+      "label": "Case pass",
+      "kind": "binary"
+    },
+    {
+      "id": "replied",
+      "label": "Replied",
+      "kind": "binary"
+    },
+    {
+      "id": "tools",
+      "label": "Tool choice",
+      "kind": "binary"
+    },
+    {
+      "id": "category",
+      "label": "Category",
+      "kind": "binary"
+    },
+    {
+      "id": "answer_card",
+      "label": "Right card",
+      "kind": "binary"
+    },
+    {
+      "id": "owned_passed",
+      "label": "Wallet passed",
+      "kind": "binary"
+    },
+    {
+      "id": "amount",
+      "label": "Amount",
+      "kind": "binary"
+    },
+    {
+      "id": "args",
+      "label": "Tool args",
+      "kind": "binary"
+    },
+    {
+      "id": "brief",
+      "label": "Brevity",
+      "kind": "binary"
+    },
+    {
+      "id": "reply_checks",
+      "label": "Reply rules",
+      "kind": "binary"
+    },
+    {
+      "id": "grounded",
+      "label": "Grounded #s",
+      "kind": "binary"
+    },
+    {
+      "id": "regret",
+      "label": "Regret $/100",
+      "kind": "float",
+      "scale": 5,
+      "better": "lower"
+    }
+  ],
+  "perf_fields": [
+    {
+      "id": "latency_s",
+      "label": "Latency",
+      "unit": "s"
+    },
+    {
+      "id": "tool_calls",
+      "label": "Tool calls"
+    },
+    {
+      "id": "in_tokens",
+      "label": "Input tokens"
+    },
+    {
+      "id": "out_tokens",
+      "label": "Output tokens"
+    },
+    {
+      "id": "cost_usd",
+      "label": "Cost",
+      "unit": "$"
+    }
+  ],
+  "harness_paths": [
+    "evals/graders.py",
+    "evals/env.py",
+    "evals/cases.jsonl",
+    "evals/fixtures/cards_catalog.json",
+    "evals/fixtures/transactions.json",
+    "evals/fixtures/rewards_report.json",
+    "evals/fixtures/wallets.json",
+    "evals/fixtures/card_aliases.json",
+    "evals/fixtures/receipts/blue_bottle.png",
+    "evals/fixtures/receipts/blurred.png",
+    "evals/fixtures/receipts/chipotle_injected.png",
+    "evals/fixtures/receipts/no_merchant.png",
+    "evals/fixtures/receipts/shell.png",
+    "evals/fixtures/receipts/trader_joes.png",
+    "evals/fixtures/receipts/trattoria.png"
+  ],
+  "harness_sha": "048970f9fa81d73470943be2e29ee733434c85ad4e70ab38718c199dc09f7401"
+}
