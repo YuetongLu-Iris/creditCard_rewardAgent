@@ -1,31 +1,35 @@
 {
   "total_spent": 2202.29,
-  "total_best_rewards": 84.91420000000001,
+  "total_best_rewards": 64.3724,
   "category_summaries": [
     {
       "category": "TRANSPORTATION",
       "total_spent": 518.06,
-      "best_card": "Capital One Venture",
-      "best_rewards": 25.903000000000002,
+      "best_card": "Citi Double Cash",
+      "best_rewards": 10.3612,
       "all_card_rewards": {
-        "Chase Sapphire Preferred": 10.3612,
-        "American Express Gold": 15.5418,
-        "Capital One Venture": 25.903000000000002,
+        "Chase Sapphire Preferred": 5.1806,
+        "American Express Gold": 5.1806,
+        "Capital One Venture": 10.3612,
         "Citi Double Cash": 10.3612,
-        "Chase Freedom Unlimited": 25.903000000000002
+        "Chase Freedom Unlimited": 7.7709,
+        "Chase Sapphire Reserve\u00ae": 5.1806,
+        "Discover it\u00ae Cash Back": 5.1806
       }
     },
     {
       "category": "RENT_AND_UTILITIES",
       "total_spent": 500.0,
-      "best_card": "Capital One Venture",
+      "best_card": "Citi Double Cash",
       "best_rewards": 10.0,
       "all_card_rewards": {
         "Chase Sapphire Preferred": 5.0,
         "American Express Gold": 5.0,
         "Capital One Venture": 10.0,
         "Citi Double Cash": 10.0,
-        "Chase Freedom Unlimited": 7.5
+        "Chase Freedom Unlimited": 7.5,
+        "Chase Sapphire Reserve\u00ae": 5.0,
+        "Discover it\u00ae Cash Back": 5.0
       }
     },
     {
@@ -38,46 +42,54 @@
         "American Express Gold": 20.653200000000002,
         "Capital One Venture": 10.326600000000001,
         "Citi Double Cash": 10.326600000000001,
-        "Chase Freedom Unlimited": 15.489899999999999
+        "Chase Freedom Unlimited": 15.489899999999999,
+        "Chase Sapphire Reserve\u00ae": 15.489899999999999,
+        "Discover it\u00ae Cash Back": 5.1633000000000004
       }
     },
     {
       "category": "PERSONAL_CARE",
       "total_spent": 78.5,
-      "best_card": "Capital One Venture",
+      "best_card": "Citi Double Cash",
       "best_rewards": 1.57,
       "all_card_rewards": {
         "Chase Sapphire Preferred": 0.785,
         "American Express Gold": 0.785,
         "Capital One Venture": 1.57,
         "Citi Double Cash": 1.57,
-        "Chase Freedom Unlimited": 1.1775
+        "Chase Freedom Unlimited": 1.1775,
+        "Chase Sapphire Reserve\u00ae": 0.785,
+        "Discover it\u00ae Cash Back": 0.785
       }
     },
     {
       "category": "GENERAL_MERCHANDISE",
       "total_spent": 89.4,
-      "best_card": "Capital One Venture",
+      "best_card": "Citi Double Cash",
       "best_rewards": 1.788,
       "all_card_rewards": {
         "Chase Sapphire Preferred": 0.894,
         "American Express Gold": 0.894,
         "Capital One Venture": 1.788,
         "Citi Double Cash": 1.788,
-        "Chase Freedom Unlimited": 1.3410000000000002
+        "Chase Freedom Unlimited": 1.3410000000000002,
+        "Chase Sapphire Reserve\u00ae": 0.894,
+        "Discover it\u00ae Cash Back": 0.894
       }
     },
     {
       "category": "TRAVEL",
       "total_spent": 500.0,
-      "best_card": "Capital One Venture",
-      "best_rewards": 25.0,
+      "best_card": "Chase Sapphire Reserve\u00ae",
+      "best_rewards": 20.0,
       "all_card_rewards": {
         "Chase Sapphire Preferred": 10.0,
         "American Express Gold": 15.0,
-        "Capital One Venture": 25.0,
+        "Capital One Venture": 10.0,
         "Citi Double Cash": 10.0,
-        "Chase Freedom Unlimited": 25.0
+        "Chase Freedom Unlimited": 7.5,
+        "Chase Sapphire Reserve\u00ae": 20.0,
+        "Discover it\u00ae Cash Back": 5.0
       }
     }
   ]

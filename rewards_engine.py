@@ -25,9 +25,7 @@ _CATEGORY_ALIASES: dict[str, str] = {
     "entertainment":        "recreation",
     "personal care":        "healthcare",
     "medical":              "healthcare",
-    "groceries":            "food and drink",
     "restaurants":          "food and drink",
-    "transportation":       "travel",        # map Uber/transit to travel
     "rent and utilities":   "service",
 }
 
@@ -46,6 +44,10 @@ class RewardsRate:
     category: str       # Plaid top-level category e.g. "Food and Drink"
     multiplier: float   # e.g. 3.0 = 3x points or 3% cashback
     description: str    # Human-readable e.g. "3x points on dining"
+    # None = earned on any purchase in the category. "portal" = only when booked
+    # through the issuer's site; "rotating" = only in quarters the category is
+    # featured. Conditional rates never count toward a recommendation or report.
+    condition: str | None = None
 
 
 @dataclass
@@ -63,17 +65,29 @@ class CreditCard:
     def get_rate_for_category(self, category: str) -> tuple[float, str]:
         """
         Return (multiplier, description) for the given Plaid category.
-        Falls back to base_rate if no specific rate exists. When a card has
-        multiple sub-tiered rates for the same category (e.g. a higher rate
-        for bookings through the issuer's portal vs. direct), the best one
-        is returned rather than whichever happened to be listed first.
+        Only rates earned on any purchase in the category count; portal-only
+        and rotating rates are excluded (see conditional_rates_for_category).
+        Falls back to base_rate if no specific rate exists, or if the best
+        bonus is somehow below it.
         """
         normalized = _normalize_category(category)
-        matches = [r for r in self.rates if _normalize_category(r.category) == normalized]
+        matches = [
+            r for r in self.rates
+            if _normalize_category(r.category) == normalized and not r.condition
+        ]
         if matches:
             best = max(matches, key=lambda r: r.multiplier)
-            return best.multiplier, best.description
+            if best.multiplier >= self.base_rate:
+                return best.multiplier, best.description
         return self.base_rate, f"{self.base_rate}x on all other purchases"
+
+    def conditional_rates_for_category(self, category: str) -> list[RewardsRate]:
+        """Higher rates in this category that depend on a portal or rotating quarter."""
+        normalized = _normalize_category(category)
+        return [
+            r for r in self.rates
+            if _normalize_category(r.category) == normalized and r.condition
+        ]
 
 
 # ── Card Database ─────────────────────────────────────────────────────────────
@@ -135,28 +149,25 @@ class CategorySummary:
     all_card_rewards: dict[str, float]  # card name → total rewards
 
 
-def find_best_card(category: str, amount: float) -> tuple[CreditCard, float, str]:
+def find_best_card(
+    category: str,
+    amount: float,
+    cards: list[CreditCard] | None = None,
+) -> tuple[CreditCard, float, str]:
     """
-    Given a spending category and amount, find the card that
-    earns the most rewards.
+    Given a spending category and amount, find the card that earns the most
+    rewards, considering only `cards` if given (default: the whole catalog).
+    Ties go to the lower annual fee.
 
     Returns (best_card, rewards_earned, rate_description)
     """
-    best_card     = CARDS[0]
-    best_rate     = 0.0
-    best_desc     = ""
-    best_rewards  = 0.0
-
-    for card in CARDS:
-        rate, desc = card.get_rate_for_category(category)
-        rewards    = amount * rate / 100  # treating multiplier as cashback %
-        if rewards > best_rewards:
-            best_rewards = rewards
-            best_rate    = rate
-            best_desc    = desc
-            best_card    = card
-
-    return best_card, best_rewards, best_desc
+    candidates = cards or CARDS
+    best_card = max(
+        candidates,
+        key=lambda c: (c.get_rate_for_category(category)[0], -c.annual_fee),
+    )
+    rate, desc = best_card.get_rate_for_category(category)
+    return best_card, amount * rate / 100, desc  # treating multiplier as cashback %
 
 
 def analyze_transactions(transactions: list[dict]) -> dict:
@@ -219,7 +230,11 @@ def analyze_transactions(transactions: list[dict]) -> dict:
     category_summaries = []
     for cat_name, data in category_data.items():
         # Recalculate best card based on accumulated totals
-        best_card_name = max(data["all_card_rewards"], key=data["all_card_rewards"].get)
+        fees = {c.name: c.annual_fee for c in CARDS}
+        best_card_name = max(
+            data["all_card_rewards"],
+            key=lambda name: (data["all_card_rewards"][name], -fees[name]),
+        )
         category_summaries.append(CategorySummary(
             category          = cat_name,
             total_spent       = data["total_spent"],

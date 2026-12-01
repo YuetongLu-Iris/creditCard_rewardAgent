@@ -46,6 +46,15 @@ OUTPUT_TOOL = {
                         },
                         "multiplier": {"type": "number"},
                         "description": {"type": "string"},
+                        "condition": {
+                            "type": "string",
+                            "enum": ["portal", "rotating"],
+                            "description": (
+                                "Set only if this rate isn't earned on every purchase in the "
+                                "category: 'portal' for issuer-portal bookings, 'rotating' for "
+                                "quarterly rotating categories."
+                            ),
+                        },
                     },
                     "required": ["category", "multiplier", "description"],
                 },

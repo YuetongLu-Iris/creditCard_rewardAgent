@@ -6,8 +6,31 @@ import {
 import axios from "axios";
 import "./App.css";
 import {marked} from "marked"
-const API = "https://creditcard-rewardagent.onrender.com";
-const SESSION_ID = "user-session-1";
+const API = import.meta.env.VITE_API_URL ?? "https://creditcard-rewardagent.onrender.com";
+// A new conversation per page load, matching the fresh chat on screen.
+// randomUUID only exists on HTTPS and localhost, not when testing over Wi-Fi.
+const SESSION_ID = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+// Phone photos can exceed Claude's size limit, so shrink them before sending.
+const MAX_IMAGE_EDGE = 1568;
+
+async function prepareImage(file) {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = objectUrl;
+    await img.decode();
+    const scale = Math.min(1, MAX_IMAGE_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+    return { previewUrl: dataUrl, base64: dataUrl.split(",")[1], mediaType: "image/jpeg" };
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
 
 // The user's wallet (owned cards + confirmed usage) lives in the browser —
 // Render's free tier has no persistent disk, so anything written
@@ -32,8 +55,9 @@ function saveLocal(key, value) {
 }
 
 function computeHighlight(card) {
-  if (card.rates && card.rates.length > 0) {
-    const best = card.rates.reduce((a, b) => (b.multiplier > a.multiplier ? b : a));
+  const everyday = (card.rates ?? []).filter((r) => !r.condition);
+  if (everyday.length > 0) {
+    const best = everyday.reduce((a, b) => (b.multiplier > a.multiplier ? b : a));
     return `${best.multiplier}x ${best.category}`;
   }
   return `${card.base_rate}x on everything`;
@@ -52,7 +76,7 @@ marked.setOptions({
 });
 
 const formatCategory = (cat) =>
-  cat.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  cat.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 
 function StatCard({ label, value, sub }) {
   return (
@@ -230,7 +254,6 @@ export default function App() {
 
   // ── Apply what the backend says happened to a card ─────────────────────────
   function applyWalletAction(action) {
-    if (!action) return;
     if (action.type === "add") {
       setOwnedCards((prev) => {
         if (prev.some((c) => c.name === action.card.name)) return prev;
@@ -258,8 +281,7 @@ export default function App() {
   // ── Send chat message (text and/or image) ─────────────────────────────────
   // Some requests (new-card research, adding an unfamiliar card) do a live
   // web search and can legitimately take 30-60+ seconds — timeout is sized
-  // for that, not just a quick recommendation. A failure could still be a
-  // cold free-tier backend waking up, so retry once with an honest message.
+  // for that, not just a quick recommendation. Retry once on failure.
   async function sendPayload(text, imageToSend, attempt = 1, kind = "general") {
     if (attempt === 1) {
       if ((!text && !imageToSend) || chatLoading) return;
@@ -286,12 +308,12 @@ export default function App() {
         pendingPurchase: res.data.pending_purchase || null,
       }]);
       setChatLoading(false);
-      applyWalletAction(res.data.wallet_action);
+      (res.data.wallet_actions ?? []).forEach(applyWalletAction);
     } catch {
       if (attempt === 1) {
         setMessages((m) => [...m, {
           role: "agent",
-          text: "⏳ That took too long — could be a sleeping free-tier server or a slow search. Retrying…",
+          text: "⏳ That didn't go through. Retrying…",
         }]);
         setTimeout(() => sendPayload(text, imageToSend, 2, kind), 6000);
         return;
@@ -316,20 +338,19 @@ export default function App() {
   }
 
   // Drop the image straight in — no preview/confirm step, that's the whole point.
-  function handleImageSelect(e) {
+  async function handleImageSelect(e) {
     const file = e.target.files?.[0];
     e.target.value = ""; // allow re-selecting the same file later
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = reader.result; // "data:image/png;base64,...."
-      const base64 = dataUrl.split(",")[1];
-      const image = { previewUrl: dataUrl, base64, mediaType: file.type || "image/jpeg" };
-      const caption = input.trim();
-      sendPayload(caption, image);
-    };
-    reader.readAsDataURL(file);
+    try {
+      sendPayload(input.trim(), await prepareImage(file));
+    } catch {
+      setMessages((m) => [...m, {
+        role: "agent",
+        text: "I couldn't open that photo. Try a JPEG or PNG, or just type where you are.",
+      }]);
+    }
   }
 
   function askBestCardToOpen() {
@@ -357,7 +378,7 @@ export default function App() {
   const barData = report?.category_summaries
     ?.sort((a, b) => b.total_spent - a.total_spent)
     .map((s) => ({
-      category: s.category.replace("_", " "),
+      category: formatCategory(s.category),
       spent: parseFloat(s.total_spent.toFixed(2)),
       rewards: parseFloat(s.best_rewards.toFixed(2)),
     })) ?? [];
@@ -475,7 +496,7 @@ export default function App() {
                 ref={textareaRef}
                 className="chat-input"
                 rows={1}
-                placeholder="Ask, or just attach a photo…"
+                placeholder="Ask anything…"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
@@ -586,6 +607,7 @@ export default function App() {
         {/* ── Dashboard ── */}
         <section id="dashboard-section" className="page-section">
           <h2 className="section-title">Dashboard</h2>
+          <p className="section-note">Sample data. No bank account is connected yet.</p>
           <div className="dashboard">
             {loading && <p className="status-msg">Loading your data…</p>}
             {error && <p className="status-msg error">{error}</p>}

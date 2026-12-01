@@ -1,0 +1,67 @@
+--- a/skills/recommend_card.py
++++ b/skills/recommend_card.py
+@@ -6,7 +6,10 @@
+ from .base import Skill
+ from rewards_engine import CARDS, find_best_card
+ 
+-CATEGORIES = ["Food and Drink", "Groceries", "Travel", "Shops", "Healthcare", "Other"]
++CATEGORIES = [
++    "Food and Drink", "Groceries", "Wholesale Clubs", "Superstores",
++    "Travel", "Shops", "Healthcare", "Other",
++]
+ 
+ _CONDITION_LABELS = {
+     "portal": "only if booked through the issuer's portal",
+@@ -42,9 +45,15 @@
+                 "enum": CATEGORIES,
+                 "description": (
+                     "The rewards category you judge this purchase falls in. "
++                    "Card issuers go by the kind of merchant, not by what is "
++                    "bought there, so pick by merchant type. "
+                     "Food and Drink: restaurants, coffee, fast food, delivery. "
+-                    "Groceries: supermarkets. Travel: flights and hotels. "
+-                    "Shops: retail stores and online shopping. "
++                    "Groceries: supermarkets and grocery stores only. "
++                    "Wholesale Clubs: membership warehouse clubs. "
++                    "Superstores: superstores and discount stores that sell "
++                    "general merchandise alongside groceries. "
++                    "Travel: flights and hotels. "
++                    "Shops: other retail stores and online shopping. "
+                     "Healthcare: pharmacies and medical. "
+                     "Other: gas, rideshare, transit, bills, or anything else."
+                 ),
+--- a/agent/harness.py
++++ b/agent/harness.py
+@@ -51,6 +51,18 @@
+ across turns). If the user names several cards they own, call add_owned_card
+ once per card. Only recommend a card from their list, unless they have none.
+ 
++If they have no saved cards and ask which card to use, still call
++recommend_card — it compares every known card — and give that answer first.
++Then remind them to add their own cards for a personalized pick. Don't hold
++the answer back until they've told you their cards.
++
++If they ask which card to use without naming a merchant or a kind of
++purchase, open by asking what they're buying. Then, in the same reply, give a
++short cheat sheet of their best card per category, grouping categories that
++share a winner. Get it from recommend_card, one call per category, all in the
++same turn, rather than from memory. This is the one case where a longer reply
++is right.
++
+ """ + IMAGE_GUIDANCE_PATH.read_text()
+ 
+ 
+--- a/main.py
++++ b/main.py
+@@ -151,7 +151,10 @@
+ 
+         confirm_options = None
+         pending_purchase = None
+-        recommend_call = next((c for c in tool_calls if c["name"] == "recommend_card"), None)
++        # Only a single recommendation is a purchase worth confirming. Several
++        # in one turn is a per-category overview, not something the user bought.
++        recommend_calls = [c for c in tool_calls if c["name"] == "recommend_card"]
++        recommend_call = recommend_calls[0] if len(recommend_calls) == 1 else None
+         if recommend_call and request.owned_cards:
+             confirm_options = list(request.owned_cards) + ["Other"]
+             pending_purchase = {
